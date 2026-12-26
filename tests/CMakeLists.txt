@@ -1,0 +1,13 @@
+function(kds_add_test name library)
+    add_executable(${name} ${name}.cpp)
+    target_link_libraries(${name} PRIVATE kds_warnings ${library})
+    target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    if(MINGW)
+        target_link_options(${name} PRIVATE -static)
+    endif()
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+kds_add_test(remap_engine_tests kds_core)
+kds_add_test(adapter_logic_tests kds_adapter_logic)
+kds_add_test(common_tests kds_common)
