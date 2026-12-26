@@ -32,62 +32,35 @@ It can run at the same time as
 
 ## Install
 
-There is no ready-made download yet, so you build the program first. That takes a few minutes.
+For 64-bit Windows on an Intel or AMD processor.
 
-**1. Install the tools.** Skip this if you have Git, CMake, Ninja and GCC. The second package contains the
-last three.
-
-```powershell
-winget install --id Git.Git -e
-winget install --id BrechtSanders.WinLibs.POSIX.UCRT -e
-```
-
-**2. Build and test.** Open a new PowerShell window, so that it finds the tools:
-
-```powershell
-git clone https://github.com/Shan-e-Shafiq/keyboard-desktop-switch.git
-cd keyboard-desktop-switch
-cmake --preset release
-cmake --build --preset release
-ctest --preset release
-```
-
-**3. Turn off PowerToys Keyboard Manager** if you use it for the same keys. See
+**1. Turn off PowerToys Keyboard Manager** if you use it for the same keys. See
 [PowerToys](#powertoys-keyboard-manager).
 
-**4. Install.** Open PowerShell with **Run as administrator**, go to the same folder and run:
+**2. Install.** Open PowerShell with **Run as administrator** and run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -BinaryPath .\build\release\keyboard-desktop-switch.exe
+irm https://raw.githubusercontent.com/Shan-e-Shafiq/keyboard-desktop-switch/main/install.ps1 -OutFile $env:TEMP\kds-install.ps1
+powershell -ExecutionPolicy Bypass -File $env:TEMP\kds-install.ps1
 ```
 
-The keyboard is remapped as soon as this finishes, and after every restart.
+The keyboard is remapped as soon as this finishes, and after every restart. Run the same commands again to
+upgrade.
 
-**5. Check it** in a new terminal:
+**3. Check it** in a new terminal:
 
 ```powershell
 keyboard-desktop-switch status
 ```
 
+The script downloads the [latest release](https://github.com/Shan-e-Shafiq/keyboard-desktop-switch/releases/latest),
+compares it with the published SHA-256 checksum and copies the program to
+`C:\Program Files\keyboard-desktop-switch`. It adds that folder to the system `PATH`, and registers and
+starts the `keyboard-desktop-switch` service. The program is not code-signed. The checksum catches a damaged
+download; if you would rather not trust a ready-made program, [build it yourself](#build-from-source).
+
 The unit tests do not cover the hook, the service or the scripts, so go through the
 [checklist](docs/platform-windows.md#manual-verification-checklist) once after the first install.
-
-The script copies the program to `C:\Program Files\keyboard-desktop-switch`, adds that folder to the
-system `PATH`, and registers and starts the `keyboard-desktop-switch` service. To upgrade, run
-`git pull`, then steps 2 (without `git clone`) and 4 again.
-
-### Building with Visual Studio
-
-With CMake and the Visual Studio Build Tools ("Desktop development with C++" workload):
-
-```powershell
-cmake --preset windows-release
-cmake --build --preset windows-release
-ctest --preset windows-release
-```
-
-The program is then `build\windows-release\Release\keyboard-desktop-switch.exe`; pass that path in step 4.
-The code is meant to build this way, but so far it has only been compiled with GCC.
 
 ### PowerToys Keyboard Manager
 
@@ -97,6 +70,36 @@ F2 remap and the four Ctrl/Alt + arrow shortcuts there instead.
 
 The installer stops with a message if Keyboard Manager is running and still has these rules. It never
 changes PowerToys.
+
+## Build from source
+
+You need this to change a mapping. Install the tools first; the second package contains GCC, CMake and Ninja:
+
+```powershell
+winget install --id Git.Git -e
+winget install --id BrechtSanders.WinLibs.POSIX.UCRT -e
+```
+
+Open a new PowerShell window, so that it finds them, then build and test:
+
+```powershell
+git clone https://github.com/Shan-e-Shafiq/keyboard-desktop-switch.git
+cd keyboard-desktop-switch
+cmake --preset release
+cmake --build --preset release
+ctest --preset release
+```
+
+Install the result from an elevated PowerShell in the same folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -BinaryPath .\build\release\keyboard-desktop-switch.exe
+```
+
+**With Visual Studio** (CMake and the "Desktop development with C++" workload), use the preset
+`windows-release` in the three commands. The program is then
+`build\windows-release\Release\keyboard-desktop-switch.exe`. The code is meant to build this way, but so far
+it has only been compiled with GCC.
 
 ## Commands
 
@@ -119,9 +122,9 @@ changes PowerToys.
    key without a name yet gets one in `include/desktop_switch/key_event.h`, with the value of its
    `VK_*` constant. Add it to `key_name` in `src/app/main.cpp` too if `config` should show the name
    rather than the number.
-2. Adjust the expectations in `tests/remap_engine_tests.cpp`, then build and test as above. A rule
+2. Adjust the expectations in `tests/remap_engine_tests.cpp`, then build and test it. A rule
    that makes no sense fails the build.
-3. Run `install.ps1` again.
+3. Install it with `-BinaryPath`, as under [Build from source](#build-from-source).
 4. `keyboard-desktop-switch config` shows the table that is now installed.
 
 `reload` does not pick up a new table, because the table is part of the program.
@@ -155,14 +158,15 @@ Each is limited to 1 MiB plus one older copy.
 
 ## Uninstall
 
-In an elevated PowerShell, in the source folder:
+In an elevated PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\uninstall.ps1
+irm https://raw.githubusercontent.com/Shan-e-Shafiq/keyboard-desktop-switch/main/scripts/uninstall.ps1 -OutFile $env:TEMP\kds-uninstall.ps1
+powershell -ExecutionPolicy Bypass -File $env:TEMP\kds-uninstall.ps1
 ```
 
-Add `-Purge` to remove the logs too. `keyboard-desktop-switch uninstall [--purge]` does the same
-without the source folder, except that the program file is only deleted at the next restart and the `PATH`
+Add `-Purge` to the second command to remove the logs too. `keyboard-desktop-switch uninstall [--purge]` does the same
+without a download, except that the program file is only deleted at the next restart and the `PATH`
 entry stays.
 
 The keyboard is back to normal as soon as the service stops.

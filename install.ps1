@@ -9,14 +9,18 @@
     PATH, registers the Windows service and starts it. Turn off PowerToys Keyboard Manager first; the
     script checks for conflicting remaps but never changes PowerToys.
 
-    Install a binary you built, from an elevated PowerShell:
+    Run from an elevated PowerShell. Download the latest release, verify its SHA-256 checksum and
+    install it:
+
+        .\install.ps1
+
+    Install a binary you built instead:
 
         .\install.ps1 -BinaryPath .\build\release\keyboard-desktop-switch.exe
 
-    Without -BinaryPath the script downloads a release and verifies its SHA-256 checksum. No release
-    is published yet, so this needs KDS_REPO. Environment variables for this mode:
+    Environment variables for the download (all optional):
 
-        KDS_REPO               GitHub "owner/repo" to download from (required)
+        KDS_REPO               GitHub "owner/repo" to download from
         KDS_VERSION            release tag, e.g. v1.0.0 (default: latest)
 
     In both modes:
@@ -61,11 +65,8 @@ function Assert-NoPowerToysConflict {
 
 # Downloads a release into $Directory, verifies its checksum and returns the path of the executable.
 function Get-ReleaseBinary([string]$Directory) {
-    $repo = $env:KDS_REPO
+    $repo = if ($env:KDS_REPO) { $env:KDS_REPO } else { 'Shan-e-Shafiq/keyboard-desktop-switch' }
     $version = if ($env:KDS_VERSION) { $env:KDS_VERSION } else { 'latest' }
-    if (-not $repo) {
-        throw "No release is published yet. Build the program and run '.\install.ps1 -BinaryPath <path to $program.exe>', or set KDS_REPO to the GitHub owner/repo to download from."
-    }
     if ($repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw "KDS_REPO must look like owner/repo" }
     if ($version -notmatch '^(latest|v[0-9A-Za-z.+-]+)$') { throw "KDS_VERSION must be 'latest' or a tag like v1.0.0" }
     $nativeArch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
