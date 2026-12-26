@@ -126,6 +126,10 @@ changes PowerToys.
 
 `reload` does not pick up a new table, because the table is part of the program.
 
+To keep only the desktop shortcut, remove the rules from `kKeys` that you do not want. Many tests expect the
+swap and need changing too. Without the swap, release Ctrl after switching desktops before you use it in
+another shortcut: the switch has already released it for Windows.
+
 ## Elevated windows
 
 While a window that runs as administrator has the focus (an elevated terminal, Registry Editor, Task
